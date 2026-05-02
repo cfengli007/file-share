@@ -1,0 +1,24 @@
+{
+    "mode": "lan",
+    "local": {
+        "port": 8888,
+        "cache_dir": "C:\\Users\\cf192\\AppData\\Local\\FileSharer\\cache",
+        "domain": "",
+        "cert_file": "",
+        "key_file": ""
+    },
+    "lan": {
+        "port": 8888,
+        "domain": "file.lan",
+        "cache_dir": "C:\\Users\\cf192\\AppData\\Local\\FileSharer\\cache",
+        "cert_file": "",
+        "key_file": ""
+    },
+    "public": {
+        "port": 8888,
+        "domain": "file.syi.qzz.io",
+        "cert_file": "",
+        "key_file": "",
+        "cache_dir": "C:\\Users\\cf192\\AppData\\Local\\FileSharer\\cache"
+    }
+}

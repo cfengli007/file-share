@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>文件上传中心 · File Sharer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(22, 28, 45, 0.65);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --primary: #4f8aff;
+            --primary-hover: #3a6ecc;
+            --success: #28a745;
+            --text-main: #f0f2f5;
+            --text-sub: #9ca3af;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-color);
+            background-image: radial-gradient(circle at 15% 50%, rgba(79, 138, 255, 0.08), transparent 30%),
+                              radial-gradient(circle at 85% 30%, rgba(40, 167, 69, 0.05), transparent 30%);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            box-shadow: 0 16px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            margin: 0 0 8px 0;
+            font-weight: 800;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff, #a0b6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-sub);
+            margin: 0 0 24px 0;
+            font-size: 0.95rem;
+        }
+
+        /* Dropzone */
+        .dropzone {
+            border: 2px dashed rgba(79, 138, 255, 0.4);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: rgba(79, 138, 255, 0.03);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .dropzone.dragover {
+            border-color: var(--primary);
+            background: rgba(79, 138, 255, 0.08);
+            transform: scale(1.02);
+        }
+
+        .dropzone input[type="file"] {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer;
+        }
+
+        .dropzone-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+
+        .dropzone-text {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Upload Progress Area */
+        .upload-queue {
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .prog-item {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .prog-bar-wrap {
+            height: 6px;
+            background: rgba(255,255,255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .prog-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            transition: width 0.1s linear;
+        }
+
+        /* Staging Area */
+        .staging-list {
+            margin-top: 24px;
+            background: rgba(0,0,0, 0.2);
+            border-radius: 12px;
+            padding: 16px;
+            display: none; /* hidden if empty */
+        }
+
+        .staging-list h3 {
+            margin: 0 0 12px 0;
+            font-size: 1rem;
+            color: #d1d5db;
+        }
+
+        .staged-file {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .staged-file:last-child { border-bottom: none; }
+        .staged-file span.size { color: var(--text-sub); font-size: 0.8rem; }
+
+        .pack-controls {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        select {
+            padding: 10px 14px;
+            background: #1f2937;
+            border: 1px solid #374151;
+            color: #fff;
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn:disabled { background: #374151; color: #9ca3af; cursor: not-allowed; transform: none; }
+
+        /* History Table */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .history-card {
+            background: rgba(0,0,0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        .history-card:hover { background: rgba(0,0,0, 0.35); }
+
+        .hc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .hc-name { font-weight: 600; font-size: 1.05rem; word-break: break-all; }
+        .hc-time { font-size: 0.85rem; color: #10b981; font-weight: 600; padding: 4px 8px; background: rgba(16, 185, 129, 0.1); border-radius: 6px; }
+        .hc-time.expired { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        
+        .hc-link {
+            font-size: 0.9rem;
+            color: var(--primary);
+            text-decoration: none;
+            background: rgba(79, 138, 255, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            display: block;
+            margin-top: 4px;
+            word-break: break-all;
+        }
+        .hc-link:hover { text-decoration: underline; background: rgba(79, 138, 255, 0.15); }
+        
+        .empty-state {
+            text-align: center;
+            color: var(--text-sub);
+            padding: 30px 10px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Zone 1: Upload & Pack -->
+    <div class="glass-panel">
+        <h2>局域网跨端传包通道</h2>
+        <p class="subtitle">拖入文件自动暂存，完成集齐后按键打成分享包传输给其他人。</p>
+        
+        <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" multiple>
+            <div class="dropzone-icon">☁️</div>
+            <div class="dropzone-text">点击浏览 或 拖拽文件到此处</div>
+            <div style="font-size: 0.8rem; color: #9ca3af; margin-top: 8px;">支持任意数量的多文件同步</div>
+        </div>
+
+        <div class="upload-queue" id="uploadQueue"></div>
+
+        <div class="staging-list" id="stagingList">
+            <h3>📦 您的云端待压包托盘</h3>
+            <div id="stagedFilesContainer"></div>
+            
+            <div class="pack-controls">
+                <select id="expirySelect">
+                    <option value="3">有效期 3 小时</option>
+                    <option value="6">有效期 6 小时</option>
+                    <option value="9">有效期 9 小时</option>
+                    <option value="12">有效期 12 小时</option>
+                </select>
+                <button class="btn" id="packBtn">🔗 合并压包并生成专属下载链 (0)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zone 2: History Links -->
+    <div class="glass-panel">
+        <h2>我的分享库</h2>
+        <p class="subtitle">您当前名下的有效资源派发一览表（按 Cookie 识别身份）</p>
+        <div class="history-list" id="historyList">
+            <div class="empty-state">🕸️ 暂无存活中的分享链接信息</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const elDropzone = document.getElementById('dropzone');
+    const elFileInput = document.getElementById('fileInput');
+    const elUploadQueue = document.getElementById('uploadQueue');
+    const elStagingList = document.getElementById('stagingList');
+    const elStagedCont = document.getElementById('stagedFilesContainer');
+    const btnPack = document.getElementById('packBtn');
+    const selExpiry = document.getElementById('expirySelect');
+    const elHistoryList = document.getElementById('historyList');
+    
+    let stagedTotalSize = 0;
+    let stagedCount = 0;
+
+    // 格式化体积
+    function formatBytes(bytes, decimals = 2) {
+        if (!+bytes) return '0 B';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    }
+
+    // 格式化时间
+    function formatRem(sec) {
+        if(sec < 0) return "已失效";
+        if(sec === 0) return "永久有效";
+        if(sec < 60) return `${Math.floor(sec)} 秒后失效`;
+        const m = Math.floor(sec / 60);
+        if(m < 60) return `${m} 分钟后失效`;
+        const h = Math.floor(m / 60);
+        return `${h} 小时 ${m % 60} 分后失效`;
+    }
+
+    // 刷新全量状态
+    async function fetchSessionData() {
+        try {
+            const res = await fetch('/api/session_data');
+            const data = await res.json();
+            
+            // 渲染 Staging
+            if(data.staged && data.staged.length > 0) {
+                stagedTotalSize = data.staged.reduce((acc, f) => acc + f.size, 0);
+                stagedCount = data.staged.length;
+                
+                elStagingList.style.display = 'block';
+                elStagedCont.innerHTML = data.staged.map(f => `
+                    <div class="staged-file">
+                        <span>📄 ${f.name}</span>
+                        <span class="size">${formatBytes(f.size)}</span>
+                    </div>
+                `).join('');
+                btnPack.innerText = `🔗 一键打包 ${data.staged.length} 个文件生成链`;
+                if (activeUploads === 0) btnPack.disabled = false;
+            } else {
+                stagedTotalSize = 0;
+                stagedCount = 0;
+                elStagingList.style.display = 'none';
+                elStagedCont.innerHTML = '';
+            }
+
+            // 渲染 History
+            if(data.history && data.history.length > 0) {
+                const now = Date.now() / 1000;
+                elHistoryList.innerHTML = data.history.map(h => {
+                    let remSec = h.expire_at > 0 ? h.expire_at - now : 0;
+                    let isExp = h.expire_at > 0 && remSec < 0;
+                    return `
+                    <div class="history-card" style="opacity: ${isExp? 0.5 : 1}">
+                        <div class="hc-header">
+                            <div class="hc-name">${h.name}</div>
+                            <div class="hc-time ${isExp? 'expired':''}">${formatRem(remSec)}</div>
+                        </div>
+                        <div style="font-size: 0.8rem; color: #9ca3af;">文件体积: ${formatBytes(h.size)} &nbsp;|&nbsp; 访问源: ${h.source} &nbsp;|&nbsp; 下载数: ${h.download_count}</div>
+                        ${!isExp ? `<a class="hc-link" href="${h.url}" target="_blank">${h.url}</a>` : ''}
+                    </div>
+                `}).join('');
+            } else {
+                elHistoryList.innerHTML = `<div class="empty-state">🕸️ 暂无存活中的分享链接信息</div>`;
+            }
+
+        } catch(e) { console.error('fetchSessionData Error', e); }
+    }
+
+    // 拖拽上传逻辑
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+        elDropzone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+    
+    elDropzone.addEventListener('dragover', () => elDropzone.classList.add('dragover'));
+    elDropzone.addEventListener('dragleave', () => elDropzone.classList.remove('dragover'));
+    
+    elDropzone.addEventListener('drop', e => {
+        elDropzone.classList.remove('dragover');
+        if(e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+    });
+    elFileInput.addEventListener('change', function() {
+        handleFiles(this.files);
+        this.value = ''; // 允许重复同名选区
+    });
+
+    let activeUploads = 0;
+
+    function handleFiles(files) {
+        if (!(files.length === 1 && stagedCount === 0)) {
+            let incomingSum = 0;
+            for(let i=0; i<files.length; i++) incomingSum += files[i].size;
+            
+            if (stagedTotalSize + incomingSum > 4294967296) {
+                alert("⛔ 超大合集上传限制：\n当前暂存区加上本次拖入内容的总尺寸将超过 4 GB。\n由于资源占用原因，暂不支持总量>4GB的Web大合集压缩。\n\n（提示：如果您只传单一任意大小的超大文件是不受该 4G 限制的）");
+                return;
+            }
+        }
+        
+        for(let i=0; i<files.length; i++) {
+            uploadFile(files[i]);
+        }
+    }
+
+    function uploadFile(file) {
+        activeUploads++;
+        btnPack.disabled = true;
+        
+        // 创建进度条 UI
+        const id = 'prog_' + Math.random().toString(36).substr(2, 9);
+        const html = `
+            <div class="prog-item" id="${id}">
+                <div style="display:flex; justify-content:space-between">
+                    <span>⏳ ${file.name}</span>
+                    <span id="${id}_txt">0%</span>
+                </div>
+                <div class="prog-bar-wrap">
+                    <div class="prog-bar-fill" id="${id}_bar"></div>
+                </div>
+            </div>
+        `;
+        elUploadQueue.insertAdjacentHTML('beforeend', html);
+        const elBar = document.getElementById(`${id}_bar`);
+        const elTxt = document.getElementById(`${id}_txt`);
+
+        const fd = new FormData();
+        fd.append('file', file);
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/staging_upload', true);
+        
+        xhr.upload.onprogress = (e) => {
+            if(e.lengthComputable) {
+                let p = ((e.loaded / e.total)*100).toFixed(1);
+                elBar.style.width = p + '%';
+                elTxt.innerText = p + '%';
+            }
+        };
+
+        const checkUnlock = () => {
+            activeUploads--;
+            if(activeUploads <= 0) {
+                activeUploads = 0;
+                fetchSessionData(); // this will re-enable the button if there's staged files
+            }
+        };
+
+        xhr.onload = () => {
+            if(xhr.status === 200) {
+                document.getElementById(id).remove(); // 传完去掉进度条
+            } else {
+                elTxt.innerText = '错误: ' + xhr.statusText;
+                elTxt.style.color = '#ef4444';
+                elBar.style.backgroundColor = '#ef4444';
+            }
+            checkUnlock();
+        };
+        xhr.onerror = () => {
+            elTxt.innerText = '网络中断';
+            checkUnlock();
+        };
+        xhr.send(fd);
+    }
+
+    // 打包生链逻辑
+    btnPack.addEventListener('click', async () => {
+        btnPack.disabled = true;
+        btnPack.innerText = '🔄 正在执行服务端打包 (由于体积不同耗时不同，勿走开)...';
+        try {
+            const res = await fetch('/api/generate_share', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ expiry: selExpiry.value })
+            });
+            const data = await res.json();
+            if(data.url) {
+                // UI 刷新
+                await fetchSessionData();
+            } else {
+                alert('打包失败/无暂存：' + data.error);
+            }
+        } catch(e) { alert('打包请求错误！'); }
+        btnPack.disabled = false;
+    });
+
+    // 初次加载和轮询
+    fetchSessionData();
+    setInterval(fetchSessionData, 5000); // 长轮询更新倒计时与后台状况
+</script>
+</body>
+</html>
